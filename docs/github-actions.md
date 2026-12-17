@@ -1,8 +1,8 @@
 # GitHub Actions maintenance
 
 This repo locks every GitHub Action its workflows use, so CI runs only code that someone reviewed
-in a PR. This guide covers what that means, and what to do when you add an action or review a
-dependency update PR.
+in a PR. This guide covers what that means, and what to do when you add an action, review a
+dependency update PR, or see the lockfile check fail.
 
 ## Why
 
@@ -20,13 +20,24 @@ The lockfile doesn't cover:
 - anything an action downloads while it runs.
 - the runner image.
 
+## How CI gates merges
+
+`.github/workflows/ci.yml` ends with one job named `required`. It depends on every other job in that
+workflow, and it fails if any of them failed, was cancelled, or was skipped. When you add a job, add
+it to `required`'s `needs:`. The check blocks merging only if the repository's branch rules require
+it.
+
+The `lockfile` job runs `gh actions-lock --verify`. It fails when the lockfile doesn't match the
+workflows, or when a locked commit no longer checks out upstream.
+
 ## Setup
 
 ```sh
 gh extension install github/gh-actions-lock --pin v0.5.1
 ```
 
-No CI job checks the lockfile, so run `gh actions-lock --verify` before pushing a workflow change.
+Use the same version that the `lockfile` job pins, because a newer or older version may write a
+different lockfile.
 
 ## Common tasks
 
@@ -59,9 +70,9 @@ gh actions-lock --relock .github/workflows/<file>.yml
 `--relock` re-resolves every ref in the files you name. Review every commit that changes, not
 just the one you meant to update.
 
-### `gh actions-lock --verify` fails
+### The lockfile check failed
 
-Each finding links to its fix.
+Run `gh actions-lock --verify` locally. Each finding links to its fix.
 
 | Finding | Do |
 | --- | --- |
